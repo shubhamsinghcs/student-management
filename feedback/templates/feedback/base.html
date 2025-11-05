@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student Feedback Management{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+</head>
+<body>
+    {% if messages %}
+        <div class="notifications">
+            {% for message in messages %}
+                <div class="toast toast-{{ message.tags }}" role="alert">
+                    <div class="toast-content">
+                        <i class="fas fa-{% if message.tags %}check-circle{% else %}exclamation-circle{% endif %}"></i>
+                        <span>{{ message }}</span>
+                    </div>
+                    <button class="toast-close" onclick="this.parentElement.style.display='none';">×</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% block navbar %}
+        {% if user.is_authenticated %}
+        <nav class="navbar">
+            <div class="navbar-container">
+                <a href="{% url 'dashboard' %}" class="navbar-brand">
+                    <i class="fas fa-graduation-cap"></i>
+                    <span>FeedbackHub</span>
+                </a>
+                <ul class="nav-menu">
+                    <li><a href="{% url 'dashboard' %}" class="nav-link">Dashboard</a></li>
+                    <li><a href="{% url 'subjects_list' %}" class="nav-link">Give Feedback</a></li>
+                    <li class="dropdown">
+                        <a href="#" class="nav-link dropdown-toggle">
+                            <i class="fas fa-user"></i> {{ user.first_name }}
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a href="#">Profile</a></li>
+                            <li><a href="{% url 'logout' %}">Logout</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+        {% endif %}
+    {% endblock %}
+
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block footer %}
+        <footer class="footer">
+            <div class="footer-content">
+                <p>&copy; 2024 Student Feedback Management System. All rights reserved.</p>
+                <p>Empowering Education Through Feedback</p>
+            </div>
+        </footer>
+    {% endblock %}
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

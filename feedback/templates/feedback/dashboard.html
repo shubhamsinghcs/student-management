@@ -1,0 +1,202 @@
+{% extends 'feedback/base.html' %}
+{% block title %}Dashboard - Student Feedback System{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Header -->
+    <section class="dashboard-header">
+        <div class="header-content">
+            <h1>Welcome, <span class="user-name">{{ user.first_name|default:"Student" }}</span>!</h1>
+            <p>Track teacher performance and manage your feedback</p>
+        </div>
+    </section>
+
+    <!-- Stats -->
+    <section class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-chalkboard-user"></i></div>
+            <div class="stat-content">
+                <h3>{{ total_teachers|default:"0" }}</h3>
+                <p>Total Teachers</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-comments"></i></div>
+            <div class="stat-content">
+                <h3>{{ total_feedbacks|default:"0" }}</h3>
+                <p>Your Feedbacks</p>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-book"></i></div>
+            <div class="stat-content">
+                <h3>10</h3>
+                <p>Total Subjects</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Teachers Section -->
+    <section class="teachers-section">
+        <div class="section-header">
+            <h2>Teacher Performance Dashboard</h2>
+            <div class="filter-controls">
+                <input type="text" id="searchTeacher" placeholder="Search teacher..." class="search-input">
+                <select id="sortBy" class="sort-select">
+                    <option value="rating">Sort by Rating</option>
+                    <option value="name">Sort by Name</option>
+                    <option value="feedbacks">Sort by Feedbacks</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="teachers-grid" id="teachersGrid">
+            {% for teacher in teachers %}
+            <div class="teacher-card"
+                 data-rating="{{ teacher.avg_rating|default:0 }}"
+                 data-name="{{ teacher.name|lower }}"
+                 data-feedbacks="{{ teacher.feedback_count|default:0 }}">
+
+               <div class="teacher-header">
+    <div class="teacher-avatar"><i class="fas fa-user-tie"></i></div>
+    <div class="teacher-info">
+        <h3>{{ teacher.name }}</h3>
+        <p class="subject">{{ teacher.subject.name|default:"-" }}</p>
+    </div>
+</div>
+
+<div class="rating-section">
+    <div class="stars">
+        {% for i in "12345" %}
+            {% if forloop.counter <= teacher.avg_rating %}
+                <i class="fas fa-star"></i>
+            {% elif forloop.counter == teacher.avg_rating|add:"0.5"|floatformat:0 %}
+                <i class="fas fa-star-half-alt"></i>
+            {% else %}
+                <i class="far fa-star"></i>
+            {% endif %}
+        {% endfor %}
+    </div>
+    <span class="rating-value">{{ teacher.avg_rating|default:"0" }}/5.0</span>
+</div>
+
+
+                <!-- Performance badge with safe fallback -->
+                <div class="performance-badge"
+                     style="background-color: {{ teacher.performance_color|default:'#a3d9a5' }};">
+                    {{ teacher.performance_level|default:"Average" }}
+                </div>
+
+                <div class="teacher-stats">
+                    <div class="stat"><i class="fas fa-comments"></i>
+                        <span>{{ teacher.feedback_count|default:0 }} Feedbacks</span>
+                    </div>
+                    <div class="stat"><i class="fas fa-envelope"></i>
+                        <span>{{ teacher.email }}</span>
+                    </div>
+                </div>
+
+                <a href="{% url 'subjects_list' %}" class="btn btn-sm btn-primary">Give Feedback</a>
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                <i class="fas fa-inbox"></i>
+                <h3>No Teachers Found</h3>
+                <p>Teachers will appear here once they are added to the system.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- Chart Section -->
+    <section class="chart-section">
+        <h2>Performance Analytics</h2>
+        <div class="chart-container">
+            <canvas id="performanceChart"></canvas>
+        </div>
+    </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('searchTeacher');
+    const sortSelect = document.getElementById('sortBy');
+    const teacherCards = document.querySelectorAll('.teacher-card');
+    const grid = document.getElementById('teachersGrid');
+
+    function filterAndSort() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const sortBy = sortSelect.value;
+        const cardsArray = Array.from(teacherCards);
+
+        // Filter by name
+        cardsArray.forEach(card => {
+            const name = card.dataset.name;
+            card.style.display = name.includes(searchTerm) ? '' : 'none';
+        });
+
+        // Sort by selected metric
+        cardsArray.sort((a, b) => {
+            if (sortBy === 'rating') {
+                return parseFloat(b.dataset.rating) - parseFloat(a.dataset.rating);
+            } else if (sortBy === 'name') {
+                return a.dataset.name.localeCompare(b.dataset.name);
+            } else if (sortBy === 'feedbacks') {
+                return parseInt(b.dataset.feedbacks) - parseInt(a.dataset.feedbacks);
+            }
+        });
+
+        // Reorder visible cards
+        cardsArray.forEach(card => {
+            if (card.style.display !== 'none') grid.appendChild(card);
+        });
+    }
+
+    searchInput.addEventListener('input', filterAndSort);
+    sortSelect.addEventListener('change', filterAndSort);
+
+    // Load performance data for Chart.js
+    fetch('{% url "teacher_data" %}')
+        .then(response => response.json())
+        .then(data => {
+            const teachers = data.teachers || [];
+            const ctx = document.getElementById('performanceChart').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: teachers.map(t => t.name),
+                    datasets: [{
+                        label: 'Average Rating',
+                        data: teachers.map(t => t.rating),
+                        backgroundColor: teachers.map(t => t.color),
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            max: 5,
+                            grid: { color: 'rgba(0,0,0,0.05)' }
+                        }
+                    }
+                }
+            });
+        })
+        .catch(err => console.error('Chart data fetch failed:', err));
+});
+</script>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'feedback/base.html' %}
+{% block title %}Give Feedback - Student Feedback System{% endblock %}
+
+{% block content %}
+<div class="subjects-container">
+    <section class="subjects-header">
+        <h1><i class="fas fa-list"></i> Subjects & Teachers</h1>
+        <p>Click on a subject to provide feedback for the teacher</p>
+    </section>
+
+    <div class="subjects-grid">
+        {% for subject in subjects %}
+        <div class="subject-card {% if subject.has_feedback %}has-feedback{% endif %}">
+            <div class="card-badge">
+                {% if subject.has_feedback %}
+                    <span class="badge badge-success"><i class="fas fa-check"></i> Feedback Given</span>
+                {% else %}
+                    <span class="badge badge-pending"><i class="fas fa-clock"></i> Pending</span>
+                {% endif %}
+            </div>
+
+            <div class="subject-content">
+                <div class="subject-icon">
+                    <i class="fas fa-book-open"></i>
+                </div>
+                
+                <h3>{{ subject.name }}</h3>
+                
+                <div class="teacher-card-mini">
+                    <div class="teacher-name-mini">
+                        <i class="fas fa-chalkboard-user"></i>
+                        <span>{{ subject.teacher.name }}</span>
+                    </div>
+                    <div class="rating-stars-mini">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= subject.teacher_rating %}
+                                <i class="fas fa-star"></i>
+                            {% else %}
+                                <i class="far fa-star"></i>
+                            {% endif %}
+                        {% endfor %}
+                        <span class="rating-text">{{ subject.teacher_rating }}/5</span>
+                    </div>
+                </div>
+
+                <a href="{% url 'feedback_form' subject.id %}" class="btn btn-primary btn-block">
+                    {% if subject.has_feedback %}
+                        Update Feedback
+                    {% else %}
+                        Give Feedback
+                    {% endif %}
+                    <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h3>No Subjects Available</h3>
+            <p>Please check back later when subjects are added.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

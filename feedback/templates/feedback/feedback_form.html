@@ -1,0 +1,134 @@
+{% extends 'feedback/base.html' %}
+{% block title %}Feedback Form - Student Feedback System{% endblock %}
+
+{% block content %}
+<div class="feedback-container">
+    <section class="feedback-header">
+        <a href="{% url 'subjects_list' %}" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Subjects
+        </a>
+        <div class="header-content">
+            <h1>{{ subject.name }}</h1>
+            <p>Provide your valuable feedback for {{ teacher.name }}</p>
+        </div>
+    </section>
+
+    <div class="feedback-form-wrapper">
+        <div class="teacher-profile">
+            <div class="teacher-avatar-large">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <h2>{{ teacher.name }}</h2>
+            <p class="subject-name">{{ subject.name }}</p>
+            <p class="teacher-email">{{ teacher.email }}</p>
+            
+            <div class="current-rating">
+                <p class="label">Current Average Rating</p>
+                <div class="rating-display">
+                    {% for i in "12345" %}
+                        {% if forloop.counter <= teacher.get_average_rating %}
+                            <i class="fas fa-star"></i>
+                        {% else %}
+                            <i class="far fa-star"></i>
+                        {% endif %}
+                    {% endfor %}
+                    <span class="rating-number">{{ teacher.get_average_rating }}/5.0</span>
+                </div>
+                <p class="feedback-count">Based on {{ teacher.feedback_set.count }} feedbacks</p>
+            </div>
+        </div>
+
+        <form method="POST" class="feedback-form">
+            {% csrf_token %}
+
+            <div class="form-section">
+                <h3>Rate Your Experience</h3>
+                <p class="form-description">How would you rate {{ teacher.name }}'s teaching?</p>
+                
+                <div class="rating-input-group">
+                    {% for value, label in form.rating.field.choices %}
+                    <label class="rating-option">
+                        <input type="radio" name="rating" value="{{ value }}" {% if form.rating.value == value|stringformat:"s" %}checked{% endif %} required>
+                        <span class="rating-label">
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= value %}
+                                    <i class="fas fa-star"></i>
+                                {% else %}
+                                    <i class="far fa-star"></i>
+                                {% endif %}
+                            {% endfor %}
+                            <span class="rating-text">{{ label }}</span>
+                        </span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Additional Comments (Optional)</h3>
+                <p class="form-description">Share specific feedback to help improve teaching quality</p>
+                
+                <div class="form-group">
+                    {{ form.comments }}
+                    <div class="char-count">
+                        <span id="charCount">0</span>/500
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-paper-plane"></i>
+                    {% if existing_feedback %}
+                        Update Feedback
+                    {% else %}
+                        Submit Feedback
+                    {% endif %}
+                </button>
+                <a href="{% url 'subjects_list' %}" class="btn btn-secondary btn-lg">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div id="confirmationModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-icon success">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <h2>Feedback Submitted Successfully!</h2>
+        <p>Thank you for your valuable feedback. Your response helps us improve education quality.</p>
+        <button class="btn btn-primary" onclick="window.location.href='{% url 'subjects_list' %}'">
+            Continue
+        </button>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const commentsField = document.querySelector('[name="comments"]');
+    const charCount = document.getElementById('charCount');
+
+    commentsField.addEventListener('input', function() {
+        charCount.textContent = this.value.length;
+    });
+
+    // Show confirmation on form submission
+    document.querySelector('.feedback-form').addEventListener('submit', function(e) {
+        // Modal will be shown automatically by Django redirect
+    });
+
+    // Rating option interaction
+    document.querySelectorAll('.rating-option').forEach(option => {
+        option.addEventListener('change', function() {
+            document.querySelectorAll('.rating-option').forEach(o => o.classList.remove('selected'));
+            this.classList.add('selected');
+        });
+    });
+</script>
+{% endblock %}
